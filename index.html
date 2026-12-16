@@ -92,6 +92,12 @@ a{color:#38bdf8}
 </section>
 <script>
 const $=id=>document.getElementById(id);
+
+$('key').value=localStorage.getItem('tpApiKey')||'';
+
+$('key').addEventListener('input',()=>{
+  localStorage.setItem('tpApiKey',$('key').value.trim());
+});
 let timer=null,busy=false,running=false,selected='';
 let trades=[],calls=[];
 try{
