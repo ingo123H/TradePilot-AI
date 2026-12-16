@@ -1,144 +1,312 @@
  
+
 <!DOCTYPE html>
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>TradePilot AI</title>
+<title>TradePilot AI 2.0</title>
 <style>
 *{box-sizing:border-box}
-body{background:#0b1120;color:#fff;font-family:-apple-system,Arial;margin:0;padding:20px}
-h1{color:#38bdf8}
-section{background:#182235;padding:18px;border-radius:16px;margin-bottom:16px}
-input,select,button{width:100%;padding:13px;margin:8px 0;border-radius:10px;font-size:16px;border:0}
+body{background:#0b1120;color:white;font-family:-apple-system,Arial;margin:0;padding:16px}
+h1{color:#38bdf8;margin-bottom:5px}
+section,.tile{background:#182235;padding:16px;border-radius:16px;margin:14px 0}
+input,select,button{width:100%;padding:12px;margin:6px 0;border:0;border-radius:10px;font-size:16px}
 input,select{background:#263449;color:white}
 button{background:#38bdf8;color:#071321;font-weight:bold}
+button:disabled{opacity:.5}
 .green{color:#4ade80}
 .red{color:#fb7185}
-small{color:#aab8cc}
-.bar{display:flex;height:12px;border-radius:8px;overflow:hidden;background:#fb7185}
-#upbar{background:#4ade80}
+small,.muted{color:#aab8cc}
+.bar{height:9px;background:#fb7185;border-radius:8px;overflow:hidden}
+.fill{height:100%;background:#4ade80}
 a{color:#38bdf8}
 </style>
 </head>
 <body>
-<h1>TradePilot AI</h1>
-<p>Trading Assistant · Version 1.0</p>
+<h1>TradePilot AI 2.0</h1>
+<p>Markt-Radar | Aktien & Forex</p>
 <section>
-<strong>DEMO-MODUS</strong>
-<p><small>Simulierte Daten. Keine Live-Kurse oder echten Orders.</small></p>
+<h2>Datenverbindung</h2>
+<input id="key" type="password" placeholder="Twelve Data API-Schlüssel" autocomplete="off">
+<small>Schlüssel bleibt für diese Sitzung im Arbeitsspeicher und wird an Twelve Data gesendet.</small>
+<button id="start">Radar starten</button>
+<button id="pause">Radar stoppen</button>
+<p id="status">Noch nicht verbunden</p>
+<p id="credits"></p>
 </section>
 <section>
-<h2>Marktanalyse</h2>
-<select id="asset" onchange="analyse()">
-<option>NVIDIA</option>
-<option>Apple</option>
-<option>Tesla</option>
-<option>Microsoft</option>
-<option>Bitcoin</option>
-<option>DAX</option>
+<h2>🔥 Top 3 Markt-Radar</h2>
+<small>Trendscore, keine statistische Gewinnwahrscheinlichkeit. Prognose nicht validiert.</small>
+<div id="radar">Warte auf Marktdaten.</div>
+</section>
+<section>
+<h2>Marktauswahl</h2>
+<label>Bis zu sechs Symbole, durch Kommas getrennt</label>
+<input id="symbols" value="NVDA,TSLA,AAPL,EUR/USD,GBP/USD,USD/JPY">
+<small>Weitere Beispiele: MSFT, AMZN, META, AMD, EUR/CHF, AUD/USD. Verfügbarkeit abhängig vom Datentarif.</small>
+<label>Kerzenintervall</label>
+<select id="interval">
+<option value="5min">5 Minuten</option>
+<option value="15min">15 Minuten</option>
+<option value="30min">30 Minuten</option>
+<option value="1h">60 Minuten</option>
 </select>
-<select id="time" onchange="analyse()">
-<option>5 Minuten</option>
-<option>15 Minuten</option>
-<option>30 Minuten</option>
-<option>60 Minuten</option>
-</select>
-<p>RSI: <span id="rsi"></span></p>
-<p>MACD: <span id="macd"></span></p>
-<p>EMA-Trend: <span id="ema"></span></p>
-<h3 id="signal"></h3>
-<p class="green" id="up"></p>
-<p class="red" id="down"></p>
-<div class="bar"><div id="upbar"></div></div>
-<p><small>Demo-Indikatorwerte, keine validierte Wahrscheinlichkeit.</small></p>
-<button onclick="analyse()">Demo-Analyse aktualisieren</button>
+<p>Automatische Aktualisierung alle 5 Minuten bei geöffneter App.</p>
+<div id="all"></div>
 </section>
 <section>
 <h2>Risiko-Rechner</h2>
 <label>Handelskapital in Euro</label>
-<input id="capital" type="number" value="1000" min="1">
+<input id="capital" type="number" value="1000">
 <label>Risiko in Prozent</label>
-<input id="risk" type="number" value="1" min="0.1" max="100" step="0.1">
-<label>Einstiegskurs</label>
-<input id="entry" type="number" value="100" step="0.01">
+<input id="risk" type="number" value="1">
+<label>Richtung</label>
+<select id="direction">
+<option>LONG</option>
+<option>SHORT</option>
+</select>
+<label>Einstieg in Kurswährung</label>
+<input id="entry" type="number" step="any">
 <label>Stop Loss</label>
-<input id="stop" type="number" value="98" step="0.01">
+<input id="stop" type="number" step="any">
 <label>Take Profit</label>
-<input id="target" type="number" value="104" step="0.01">
-<button onclick="calculate()">Order berechnen</button>
+<input id="target" type="number" step="any">
+<label>Euro je Einheit der Kurswährung</label>
+<input id="fx" type="number" step="any" placeholder="Bei EUR: 1">
+<button id="calc">Risiko berechnen</button>
 <p id="result"></p>
-<button onclick="paper()">Demo-Order bestätigen</button>
+<small>Nur lineare, ungehebelte Modellrechnung. Keine Gebühren, Spreads oder Kurslücken berücksichtigt.</small>
+<button id="paper">Demo-Order bestätigen</button>
 </section>
 <section>
 <h2>Trade Republic</h2>
-<p>Reale Orders müssen manuell eingegeben und bestätigt werden.</p>
-<button onclick="window.open('https://traderepublic.com/','_blank')">Trade Republic öffnen</button>
+<p>Reale Orders ausschließlich selbst eingeben und bestätigen.</p>
+<a href="https://traderepublic.com/" target="_blank" rel="noopener noreferrer">Trade Republic öffnen</a>
 </section>
 <section>
 <h2>Handelsjournal</h2>
 <div id="journal"></div>
-<button onclick="clearJournal()">Journal löschen</button>
+<button id="clear">Journal löschen</button>
 </section>
 <script>
-const el=id=>document.getElementById(id);
-function analyse(){
-let rsi=30+Math.floor(Math.random()*41);
-let macd=Math.random()>0.5;
-let ema=Math.random()>0.5;
-let score=Math.round(50+(rsi-50)*0.4+(macd?12:-12)+(ema?10:-10));
-score=Math.max(0,Math.min(100,score));
-el('rsi').textContent=rsi;
-el('macd').textContent=macd?'Bullisch':'Bärisch';
-el('ema').textContent=ema?'Aufwärts':'Abwärts';
-el('up').textContent='Steigend: '+score+' % (Demo)';
-el('down').textContent='Fallend: '+(100-score)+' % (Demo)';
-el('upbar').style.width=score+'%';
-el('signal').textContent=score>=65?'Demo-Kaufsignal':score<=35?'Demo-Verkaufssignal':'Abwarten';
+const $=id=>document.getElementById(id);
+let timer=null,busy=false,running=false,selected='';
+let trades=[],calls=[];
+try{
+trades=JSON.parse(localStorage.getItem('tpTrades')||'[]');
+calls=JSON.parse(localStorage.getItem('tpCalls')||'[]');
+}catch(e){}
+function budget(){
+calls=calls.filter(t=>Date.now()-t<86400000);
+$('credits').textContent='Lokale Abrufe in 24 Stunden: '+calls.length+' / 780';
+return calls.length;
 }
+function ema(a,n){
+let v=a[0],k=2/(n+1);
+return a.map(x=>v=x*k+v*(1-k));
+}
+function rsi(a,n=14){
+let g=0,l=0;
+for(let i=1;i<=n;i++){
+let d=a[i]-a[i-1];
+g+=Math.max(d,0)/n;
+l+=Math.max(-d,0)/n;
+}
+for(let i=n+1;i<a.length;i++){
+let d=a[i]-a[i-1];
+g=(g*(n-1)+Math.max(d,0))/n;
+l=(l*(n-1)+Math.max(-d,0))/n;
+}
+return l===0?(g===0?50:100):100-100/(1+g/l);
+}
+const last=a=>a[a.length-1];
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function analyse(rows,symbol,interval){
+let b=rows.slice().reverse();
+if(b.length<60)throw Error('Zu wenig Kursdaten');
+let c=b.map(x=>Number(x.close));
+if(c.some(x=>!Number.isFinite(x)||x<=0))throw Error('Ungültige Kurse');
+let price=last(c);
+let fast=ema(c,12),slow=ema(c,26);
+let macd=fast.map((x,i)=>x-slow[i]);
+let sig=ema(macd,9);
+let hist=last(macd)-last(sig);
+let e20=last(ema(c,20));
+let e50=last(ema(c,50));
+let rs=rsi(c);
+let ranges=b.slice(1).map((x,i)=>Math.max(
+Number(x.high)-Number(x.low),
+Math.abs(Number(x.high)-c[i]),
+Math.abs(Number(x.low)-c[i])));
+let atr=ranges.slice(-14).reduce((a,v)=>a+v,0)/14;
+if(!Number.isFinite(atr)||atr<=0)throw Error('Keine gültige Volatilität');
+let momentum=(price-c[c.length-4])/atr;
+let raw=0.35*clamp((e20-e50)/atr,-1,1)
++0.25*clamp(hist/atr*4,-1,1)
++0.20*clamp((rs-50)/25,-1,1)
++0.20*clamp(momentum/2,-1,1);
+let up=Math.round(50+raw*50);
+let direction=up>=65?'LONG':up<=35?'SHORT':'ABWARTEN';
+let stamp=last(b).datetime;
+let ts=Date.parse(stamp.replace(' ','T')+'Z');
+let minutes={'5min':5,'15min':15,'30min':30,'1h':60}[interval];
+let age=(Date.now()-ts)/60000;
+let stale=!Number.isFinite(age)||age< -2||age>minutes*2+5;
+if(stale)direction='ABWARTEN';
+let sign=direction==='SHORT'?-1:1;
+return {symbol,price,up,direction,rs,hist,e20,e50,atr,
+activity:atr/price*100,stamp,stale,
+stop:price-sign*atr*1.5,
+target:price+sign*atr*3};
+}
+function tile(a,parent){
+let d=document.createElement('div');
+d.className='tile';
+let f=x=>Number(x).toPrecision(6);
+let heading=document.createElement('h3');
+heading.textContent=a.symbol+' · '+a.direction;
+heading.className=a.direction==='LONG'?'green':a.direction==='SHORT'?'red':'muted';
+d.appendChild(heading);
+let p=document.createElement('p');
+p.textContent='Kurs: '+f(a.price)+' | ATR-Aktivität: '+a.activity.toFixed(2)+' %';
+d.appendChild(p);
+let score=document.createElement('p');
+score.textContent=a.stale?'Kursdaten veraltet – kein Signal':'Aufwärts-Score: '+a.up+' % | Abwärts-Score: '+(100-a.up)+' %';
+d.appendChild(score);
+if(!a.stale){
+let bar=document.createElement('div');
+bar.className='bar';
+let fill=document.createElement('div');
+fill.className='fill';
+fill.style.width=a.up+'%';
+bar.appendChild(fill);
+d.appendChild(bar);
+}
+let info=document.createElement('p');
+info.textContent='RSI: '+a.rs.toFixed(1)+' | MACD: '+(a.hist>0?'Bullisch':'Bärisch')+' | EMA: '+(a.e20>a.e50?'Aufwärts':'Abwärts');
+d.appendChild(info);
+let time=document.createElement('small');
+time.textContent='Letzte Kerze: '+a.stamp+' UTC';
+d.appendChild(time);
+if(a.direction!=='ABWARTEN'&&a.stop>0&&a.target>0){
+let levels=document.createElement('p');
+levels.textContent='Modell-Einstieg: '+f(a.price)+' | Stop: '+f(a.stop)+' | Ziel: '+f(a.target)+' | CRV 2:1';
+d.appendChild(levels);
+let btn=document.createElement('button');
+btn.textContent='In Risiko-Rechner übernehmen';
+btn.onclick=()=>{
+selected=a.symbol;
+$('entry').value=f(a.price);
+$('stop').value=f(a.stop);
+$('target').value=f(a.target);
+$('direction').value=a.direction;
+$('fx').value='';
+$('capital').scrollIntoView();
+};
+d.appendChild(btn);
+}
+parent.appendChild(d);
+}
+async function scan(){
+if(busy||!running||document.hidden)return;
+let key=$('key').value.trim();
+if(!key){$('status').textContent='API-Schlüssel eingeben';return;}
+let symbols=[...new Set($('symbols').value.toUpperCase().split(',').map(s=>s.trim()).filter(Boolean))].slice(0,6);
+let interval=$('interval').value;
+busy=true;
+$('start').disabled=true;
+$('status').textContent='Marktdaten werden geladen ...';
+$('radar').textContent='Analyse läuft ...';
+$('all').replaceChildren();
+let results=[],errors=[];
+try{
+for(let symbol of symbols){
+if(!running)break;
+if(budget()>=780){errors.push('Lokales Tageslimit erreicht');break;}
+if(calls.filter(t=>Date.now()-t<60000).length>=8){
+errors.push('Minutenlimit erreicht');break;
+}
+calls.push(Date.now());
+localStorage.setItem('tpCalls',JSON.stringify(calls));
+let url=new URL('https://api.twelvedata.com/time_series');
+url.search=new URLSearchParams({symbol,interval,outputsize:'100',timezone:'UTC',apikey:key});
+try{
+let res=await fetch(url,{cache:'no-store'});
+let data=await res.json();
+if(!res.ok||data.status==='error'||!Array.isArray(data.values))
+throw Error('Daten nicht verfügbar (Tarif, Symbol oder API-Limit)');
+results.push(analyse(data.values,symbol,interval));
+}catch(e){errors.push(symbol+': '+e.message);}
+}
+$('radar').replaceChildren();
+let top=results.filter(a=>!a.stale&&a.direction!=='ABWARTEN')
+.sort((a,b)=>b.activity-a.activity).slice(0,3);
+if(!top.length)$('radar').textContent='ABWARTEN – keine frischen eindeutigen Signale.';
+top.forEach(a=>tile(a,$('radar')));
+results.forEach(a=>tile(a,$('all')));
+$('status').textContent='Letzter Abruf: '+new Date().toLocaleString('de-DE')+' | '+results.length+' Werte. '+errors.join(' | ');
+}catch(e){
+$('status').textContent='Abruf fehlgeschlagen.';
+}finally{
+busy=false;
+$('start').disabled=false;
+budget();
+}
+}
+$('start').onclick=()=>{
+if(busy)return;
+clearInterval(timer);
+running=true;
+scan();
+timer=setInterval(scan,300000);
+};
+$('pause').onclick=()=>{
+running=false;
+clearInterval(timer);
+$('status').textContent='Radar gestoppt';
+};
 function calculate(){
-let c=Number(el('capital').value);
-let r=Number(el('risk').value);
-let e=Number(el('entry').value);
-let s=Number(el('stop').value);
-let t=Number(el('target').value);
-if(!(c>0&&r>0&&r<=100&&e>s&&s>0&&t>e)){
-el('result').textContent='Bitte gültige Werte für eine Kauforder eingeben.';
+let c=Number($('capital').value),r=Number($('risk').value);
+let e=Number($('entry').value),s=Number($('stop').value);
+let t=Number($('target').value),fx=Number($('fx').value);
+let long=$('direction').value==='LONG';
+if(!(c>0&&r>0&&r<=100&&fx>0&&e>0&&s>0&&t>0&&(long?e>s&&t>e:s>e&&t<e))){
+$('result').textContent='Bitte alle Werte einschließlich Euro-Umrechnungsfaktor korrekt eingeben.';
 return null;
 }
-let q=Math.floor(Math.min(c/e,c*r/100/(e-s)));
-let loss=q*(e-s);
-let profit=q*(t-e);
-el('result').textContent='Stückzahl: '+q+' | Einsatz: '+(q*e).toFixed(2)+' € | Verlust am Stop: '+loss.toFixed(2)+' € | Gewinn am Ziel: '+profit.toFixed(2)+' € | CRV: '+((t-e)/(e-s)).toFixed(2);
+let loss=Math.abs(e-s)*fx;
+let gain=Math.abs(t-e)*fx;
+let q=Math.floor(Math.min(c/(e*fx),c*r/100/loss));
+$('result').textContent='Modell-Stückzahl: '+q+' | Risiko: '+(q*loss).toFixed(2)+' € | Zielgewinn: '+(q*gain).toFixed(2)+' € | CRV: '+(gain/loss).toFixed(2);
 return q;
 }
-let trades=[];
-try{trades=JSON.parse(localStorage.getItem('tpTrades')||'[]')}catch{}
-function render(){
-el('journal').replaceChildren();
+$('calc').onclick=calculate;
+function journal(){
+$('journal').replaceChildren();
 trades.forEach(t=>{
 let p=document.createElement('p');
 p.textContent=t;
-el('journal').appendChild(p);
+$('journal').appendChild(p);
 });
 }
-function paper(){
+$('paper').onclick=()=>{
 let q=calculate();
-if(!q||q<1)return;
-if(!confirm('Virtuelle Kauforder bestätigen?'))return;
-trades.unshift(new Date().toLocaleString('de-DE')+' – '+el('asset').value+' – '+q+' Stück zu '+el('entry').value+' € (Demo)');
+if(!q||!confirm('Nur virtuelle Order speichern?'))return;
+trades.unshift(new Date().toLocaleString('de-DE')+' | '+(selected||'Manueller Wert')+' | '+$('direction').value+' | '+q+' Einheiten | Einstieg '+$('entry').value+' | DEMO');
 localStorage.setItem('tpTrades',JSON.stringify(trades));
-render();
-}
-function clearJournal(){
-if(confirm('Journal wirklich löschen?')){
+journal();
+};
+$('clear').onclick=()=>{
+if(confirm('Journal löschen?')){
 trades=[];
 localStorage.removeItem('tpTrades');
-render();
-}}
-analyse();
-render();
+journal();
+}
+};
+journal();
+budget();
 </script>
 </body>
 </html>
